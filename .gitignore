@@ -1,0 +1,21 @@
+# Environment
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Database dumps
+*.sql.bak
+library_dump.sql
+
+# MySQL slave config (local machine specific)
+*.ini
+*.err
+
+# Misc
+p.txt
+test_services.py

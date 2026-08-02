@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Library Management System</title>
+<style>
+  :root {
+    --primary: #4f46e5; --primary-dark: #4338ca; --primary-light: #ede9fe;
+    --success: #059669; --success-light: #d1fae5;
+    --danger: #dc2626;  --danger-light: #fee2e2;
+    --warning: #d97706; --warning-light: #fef3c7;
+    --bg: #f8fafc; --card: #ffffff; --text: #0f172a;
+    --muted: #64748b; --border: #e2e8f0; --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.05);
+    --shadow-lg: 0 10px 15px rgba(0,0,0,.08), 0 4px 6px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  /* ── Nav ── */
+  nav {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: white; padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; box-shadow: var(--shadow-md);
+    position: sticky; top: 0; z-index: 100;
+  }
+  nav h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.3px; }
+  .nav-links { display: flex; gap: .5rem; align-items: center; }
+  .nav-links button {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.15);
+    color: white; padding: .45rem 1rem; border-radius: 8px;
+    cursor: pointer; font-size: .875rem; font-weight: 500; transition: all .15s;
+  }
+  .nav-links button:hover { background: rgba(255,255,255,0.22); }
+  .nav-links button.active { background: white; color: var(--primary); font-weight: 600; border-color: transparent; }
+  .nav-user { background: rgba(255,255,255,0.08) !important; border-color: rgba(255,255,255,0.2) !important; }
+
+  /* ── Layout ── */
+  .container { max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .page { display: none; animation: fadeIn .2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 1.5rem;
+    margin-bottom: 1.25rem; box-shadow: var(--shadow);
+  }
+  .card-title { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 1.25rem;
+                display: flex; align-items: center; gap: .5rem; }
+
+  /* ── Stat Cards ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .stat {
+    background: var(--card); border-radius: var(--radius); padding: 1.25rem;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: .5rem;
+  }
+  .stat-icon { font-size: 1.5rem; }
+  .stat-val { font-size: 1.75rem; font-weight: 700; color: var(--primary); line-height: 1; }
+  .stat-lbl { font-size: .8rem; color: var(--muted); font-weight: 500; }
+
+  /* ── Grid ── */
+  .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 1.25rem; }
+
+  /* ── Book Cards ── */
+  .book-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.25rem; display: flex; flex-direction: column; gap: .5rem;
+    box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s;
+  }
+  .book-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .book-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+  .book-title { font-size: 1rem; font-weight: 600; line-height: 1.3; }
+  .book-author { font-size: .85rem; color: var(--muted); }
+  .book-desc { font-size: .8rem; color: var(--muted); line-height: 1.5; flex: 1; }
+  .book-footer { display: flex; align-items: center; justify-content: space-between;
+                 margin-top: auto; padding-top: .75rem; border-top: 1px solid var(--border); }
+  .book-badges { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: .25rem;
+    padding: .2rem .6rem; border-radius: 20px; font-size: .72rem; font-weight: 600;
+  }
+  .badge-available   { background: var(--success-light); color: var(--success); }
+  .badge-unavailable { background: var(--danger-light);  color: var(--danger); }
+  .badge-genre       { background: var(--primary-light); color: var(--primary); }
+  .badge-warning     { background: var(--warning-light); color: var(--warning); }
+  .badge-neutral     { background: #f1f5f9; color: var(--muted); }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    padding: .5rem 1.1rem; border: none; border-radius: 8px; cursor: pointer;
+    font-size: .875rem; font-weight: 600; transition: all .15s; white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn:hover   { filter: brightness(.92); transform: translateY(-1px); }
+  .btn:active  { transform: translateY(0); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; filter: none; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger  { background: var(--danger);  color: white; }
+  .btn-warning { background: var(--warning); color: white; }
+  .btn-outline { background: white; border: 1px solid var(--border); color: var(--text); box-shadow: var(--shadow); }
+  .btn-ghost   { background: transparent; color: var(--muted); }
+  .btn-sm      { padding: .3rem .7rem; font-size: .8rem; border-radius: 6px; }
+  .btn-icon    { padding: .4rem; border-radius: 6px; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: .8rem; font-weight: 600;
+                      margin-bottom: .4rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  input, select, textarea {
+    width: 100%; padding: .6rem .85rem; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: .9rem; outline: none;
+    transition: border .15s, box-shadow .15s; background: white; color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ── Search Bar ── */
+  .search-bar {
+    display: flex; gap: .6rem; margin-bottom: 1.5rem; align-items: center;
+    background: white; padding: .6rem; border-radius: 10px;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .search-bar input {
+    flex: 1; border: none; box-shadow: none; padding: .35rem .5rem;
+    font-size: .95rem;
+  }
+  .search-bar input:focus { box-shadow: none; border: none; }
+  .search-bar select {
+    width: auto; border: 1px solid var(--border); padding: .35rem .6rem;
+    font-size: .85rem; border-radius: 6px;
+  }
+  .search-divider { width: 1px; height: 24px; background: var(--border); flex-shrink: 0; }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  thead tr { background: #f8fafc; }
+  th { padding: .75rem 1rem; text-align: left; font-size: .75rem; font-weight: 600;
+       color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+       border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: .75rem 1rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbff; }
+
+  /* ── Log Level Chips ── */
+  .log-info    { background: #dbeafe; color: #1e40af; }
+  .log-warning { background: #fef9c3; color: #854d0e; }
+  .log-error   { background: #fee2e2; color: #991b1b; }
+  .log-debug   { background: #dcfce7; color: #166534; }
+
+  /* ── Filter Bar (Admin Logs) ── */
+  .filter-bar {
+    display: flex; gap: .75rem; align-items: center; flex-wrap: wrap;
+    background: white; padding: 1rem 1.25rem; border-radius: 10px;
+    border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 1.25rem;
+  }
+  .filter-bar label { font-size: .75rem; font-weight: 600; color: var(--muted);
+                      text-transform: uppercase; letter-spacing: .04em; }
+  .filter-group { display: flex; align-items: center; gap: .5rem; }
+  .filter-bar select { width: auto; padding: .4rem .75rem; font-size: .85rem; }
+  .filter-bar .divider { width: 1px; height: 28px; background: var(--border); }
+
+  /* ── Status Dots ── */
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+         margin-right: .4rem; flex-shrink: 0; }
+  .dot-up   { background: var(--success); box-shadow: 0 0 0 3px var(--success-light); }
+  .dot-down { background: var(--danger);  box-shadow: 0 0 0 3px var(--danger-light); }
+
+  /* ── Circuit Breaker ── */
+  .cb-row { display: flex; align-items: center; gap: 1rem; padding: .75rem 0;
+            border-bottom: 1px solid var(--border); }
+  .cb-row:last-child { border-bottom: none; }
+  .cb-url  { flex: 1; font-family: monospace; font-size: .82rem; color: var(--muted); }
+  .cb-CLOSED   { color: var(--success); font-weight: 700; font-size: .85rem; }
+  .cb-OPEN     { color: var(--danger);  font-weight: 700; font-size: .85rem; }
+  .cb-HALFOPEN { color: var(--warning); font-weight: 700; font-size: .85rem; }
+  .cb-failures { font-size: .78rem; color: var(--muted);
+                 background: #f1f5f9; padding: .15rem .5rem; border-radius: 4px; }
+
+  /* ── Source Badge ── */
+  .src-cache { background: #fef9c3; color: #854d0e; font-weight: 700;
+               padding: .2rem .5rem; border-radius: 4px; font-size: .75rem; }
+  .src-db    { background: #dbeafe; color: #1e40af; font-weight: 700;
+               padding: .2rem .5rem; border-radius: 4px; font-size: .75rem; }
+  .search-meta { font-size: .82rem; color: var(--muted); margin-bottom: 1rem;
+                 display: flex; align-items: center; gap: .5rem; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem; padding: .85rem 1.4rem;
+    border-radius: 10px; color: white; font-weight: 600; font-size: .9rem;
+    display: none; z-index: 9999; box-shadow: var(--shadow-lg);
+    display: none; align-items: center; gap: .5rem; max-width: 360px;
+  }
+  #toast.show { display: flex; animation: slideUp .25s ease; }
+  @keyframes slideUp { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform:none; } }
+  #toast.success { background: var(--success); }
+  #toast.error   { background: var(--danger); }
+  #toast.info    { background: var(--primary); }
+  #toast.warning { background: var(--warning); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15,23,42,.5); z-index: 1000;
+    align-items: center; justify-content: center; padding: 1rem;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 16px; padding: 2rem;
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    box-shadow: var(--shadow-lg); animation: modalIn .2s ease;
+  }
+  @keyframes modalIn { from { opacity:0; transform: scale(.96); } to { opacity:1; transform: none; } }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .modal-header h2 { font-size: 1.1rem; font-weight: 700; }
+  .modal-footer { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1.5rem;
+                  padding-top: 1.25rem; border-top: 1px solid var(--border); }
+
+  /* ── Login ── */
+  .login-wrap { min-height: 100vh; display: flex; align-items: center;
+                justify-content: center; background: linear-gradient(135deg, #ede9fe 0%, #dbeafe 100%); }
+  .login-card {
+    background: white; border-radius: 20px; padding: 2.5rem;
+    width: 100%; max-width: 420px; box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+  }
+  .login-logo { text-align: center; font-size: 2.5rem; margin-bottom: .5rem; }
+  .login-title { text-align: center; font-size: 1.5rem; font-weight: 700;
+                 color: var(--primary); margin-bottom: .25rem; }
+  .login-sub { text-align: center; color: var(--muted); font-size: .875rem; margin-bottom: 2rem; }
+  .login-tabs { display: flex; gap: .5rem; margin-bottom: 1.75rem;
+                background: #f1f5f9; padding: .3rem; border-radius: 10px; }
+  .login-tabs button {
+    flex: 1; padding: .5rem; border: none; background: transparent;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: .875rem;
+    color: var(--muted); transition: all .15s;
+  }
+  .login-tabs button.active { background: white; color: var(--primary);
+                               box-shadow: var(--shadow); }
+
+  /* ── Section Header ── */
+  .section-header { display: flex; align-items: center; justify-content: space-between;
+                    margin-bottom: 1.25rem; }
+  .section-header h2 { font-size: 1.15rem; font-weight: 700; }
+
+  /* ── Misc ── */
+  .empty   { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size: .9rem; }
+  .loading { text-align: center; color: var(--muted); padding: 2rem; font-size: .9rem; }
+  .tag { display: inline-block; background: #f1f5f9; border-radius: 5px;
+         padding: .15rem .5rem; font-size: .75rem; color: var(--muted); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  code { font-family: monospace; font-size: .82rem; background: #f1f5f9;
+         padding: .15rem .4rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LOGIN ═══════════════ -->
+<div id="loginPage" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">📚</div>
+    <div class="login-title">Library MS</div>
+    <div class="login-sub">Distributed Library Management System</div>
+    <div class="login-tabs">
+      <button class="active" onclick="switchLoginTab('login')">Sign In</button>
+      <button onclick="switchLoginTab('register')">Register</button>
+    </div>
+
+    <div id="loginForm">
+      <div class="form-group"><label>Username</label>
+        <input id="loginUsername" type="text" placeholder="Enter your username"/></div>
+      <div class="form-group"><label>Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter your password"/></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:.5rem;padding:.75rem" onclick="doLogin()">
+        Sign In →
+      </button>
+    </div>
+
+    <div id="registerForm" style="display:none">
+      <div class="two-col">
+        <div class="form-group"><label>Username</label>
+          <input id="regUsername" type="text" placeholder="Choose username"/></div>
+        <div class="form-group"><label>Full Name</label>
+          <input id="regFullName" type="text" placeholder="Your full name"/></div>
+      </div>
+      <div class="form-group"><label>Email</label>
+        <input id="regEmail" type="email" placeholder="your@email.com"/></div>
+      <div class="form-group"><label>Password</label>
+        <input id="regPassword" type="password" placeholder="Choose a password"/></div>
+      <button class="btn btn-success" style="width:100%;margin-top:.5rem;padding:.75rem" onclick="doRegister()">
+        Create Account →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP ═══════════════ -->
+<div id="app" style="display:none">
+  <nav>
+    <h1>📚 Library Management System</h1>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+  <div class="container">
+
+    <!-- ── BROWSE ── -->
+    <div id="page-browse" class="page">
+      <div class="search-bar">
+        <span style="color:var(--muted);font-size:1.1rem;padding:0 .25rem">🔍</span>
+        <input id="searchInput" placeholder="Search by title, author or ISBN..."
+               oninput="debounceSearch()" onkeydown="if(event.key==='Enter')searchBooks()"/>
+        <div class="search-divider"></div>
+        <select id="genreFilter" onchange="searchBooks()">
+          <option value="">All Genres</option>
+          <option>Fiction</option><option>Dystopian</option><option>Classic</option>
+          <option>Sci-Fi</option><option>Mystery</option><option>Young Adult</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="searchBooks()">Search</button>
+        <button class="btn btn-outline btn-sm" onclick="loadBooks()">Reset</button>
+      </div>
+      <div id="searchMeta" class="search-meta"></div>
+      <div id="bookGrid" class="book-grid"><div class="loading">⏳ Loading books...</div></div>
+    </div>
+
+    <!-- ── MY BORROWS ── -->
+    <div id="page-myborrows" class="page">
+      <div class="card">
+        <div class="section-header">
+          <span class="card-title">📖 Active Borrows</span>
+          <button class="btn btn-outline btn-sm" onclick="loadMyBorrows()">↺ Refresh</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Book</th><th>Author</th><th>Borrowed</th><th>Due Date</th><th>Action</th></tr></thead>
+          <tbody id="activeBorrowsTable"><tr><td colspan="5" class="loading">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <span class="card-title">📋 Borrow History</span>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Book</th><th>Borrowed</th><th>Returned</th><th>Status</th></tr></thead>
+          <tbody id="borrowHistoryTable"><tr><td colspan="4" class="loading">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── RESERVATIONS ── -->
+    <div id="page-reservations" class="page">
+      <div class="card">
+        <div class="section-header">
+          <span class="card-title">🔖 My Reservations</span>
+          <button class="btn btn-outline btn-sm" onclick="loadReservations()">↺ Refresh</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Book</th><th>Author</th><th>Reserved At</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="reservationsTable"><tr><td colspan="5" class="loading">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN DASHBOARD ── -->
+    <div id="page-dashboard" class="page">
+      <div class="stats-grid" id="statsGrid">
+        <div class="loading">Loading...</div>
+      </div>
+      <div class="two-col" style="gap:1.25rem">
+        <div class="card">
+          <div class="section-header">
+            <span class="card-title">🔧 Service Health</span>
+            <button class="btn btn-outline btn-sm" onclick="loadDashboard()">↺ Refresh</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Service</th><th>Status</th><th>Last Seen</th></tr></thead>
+            <tbody id="heartbeatTable"><tr><td colspan="3" class="loading">Loading...</td></tr></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚡ Circuit Breakers</div>
+          <div id="cbStatus"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MANAGE BOOKS ── -->
+    <div id="page-managebooks" class="page">
+      <div class="section-header">
+        <h2>📚 Manage Books</h2>
+        <button class="btn btn-primary" onclick="openAddBookModal()">+ Add Book</button>
+      </div>
+      <div class="search-bar">
+        <span style="color:var(--muted);font-size:1.1rem;padding:0 .25rem">🔍</span>
+        <input id="adminSearchInput" placeholder="Search books by title or author..."
+               oninput="adminDebounceSearch()" onkeydown="if(event.key==='Enter')loadAdminBooks(this.value)"/>
+        <button class="btn btn-primary btn-sm" onclick="loadAdminBooks(document.getElementById('adminSearchInput').value)">Search</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('adminSearchInput').value='';loadAdminBooks()">Reset</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Title</th><th>Author</th><th>Genre</th><th>ISBN</th>
+            <th>Total</th><th>Available</th><th>Actions</th></tr></thead>
+          <tbody id="adminBooksTable"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── MANAGE USERS ── -->
+    <div id="page-manageusers" class="page">
+      <div class="section-header">
+        <h2>👥 Manage Users</h2>
+        <button class="btn btn-outline btn-sm" onclick="loadUsers()">↺ Refresh</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Username</th><th>Full Name</th><th>Email</th>
+            <th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="usersTable"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── LOGS ── -->
+    <div id="page-logs" class="page">
+      <div class="section-header">
+        <h2>📋 System Logs</h2>
+        <button class="btn btn-outline btn-sm" onclick="loadLogs()">↺ Refresh</button>
+      </div>
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label>Service</label>
+          <select id="logService" onchange="loadLogs()">
+            <option value="">All Services</option>
+            <option>BookService-8001</option><option>BookService-8002</option>
+            <option>UserService</option><option>BorrowService</option>
+            <option>NotificationService</option><option>LoadBalancer</option>
+            <option>HeartbeatMonitor</option>
+          </select>
+        </div>
+        <div class="divider"></div>
+        <div class="filter-group">
+          <label>Level</label>
+          <select id="logLevel" onchange="loadLogs()">
+            <option value="">All Levels</option>
+            <option value="INFO">INFO</option>
+            <option value="WARNING">WARNING</option>
+            <option value="ERROR">ERROR</option>
+            <option value="DEBUG">DEBUG</option>
+          </select>
+        </div>
+        <div class="divider"></div>
+        <div class="filter-group">
+          <label>Limit</label>
+          <select id="logLimit" onchange="loadLogs()">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+          </select>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>Service</th><th>Level</th><th>Message</th></tr></thead>
+          <tbody id="logsTable"><tr><td colspan="4" class="loading">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ── ALL RESERVATIONS ── -->
+<div id="page-allreservations" class="page">
+  <div class="section-header">
+    <h2>🔖 All Reservations</h2>
+    <button class="btn btn-outline btn-sm" onclick="loadAllReservations()">↺ Refresh</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-wrap"><table>
+      <thead><tr><th>User</th><th>Book</th><th>Genre</th><th>Reserved At</th><th>Status</th></tr></thead>
+      <tbody id="allReservationsTable"><tr><td colspan="5" class="loading">Loading...</td></tr></tbody>
+    </table></div>
+  </div>
+</div>
+
+    <!-- ── ALL BORROWS ── -->
+    <div id="page-allborrows" class="page">
+      <div class="section-header">
+        <h2>📊 All Borrow Records</h2>
+        <button class="btn btn-outline btn-sm" onclick="loadAllBorrows()">↺ Refresh</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap"><table>
+          <thead><tr><th>User</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Status</th></tr></thead>
+          <tbody id="allBorrowsTable"><tr><td colspan="6" class="loading">Loading...</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════ BOOK MODAL ═══════════════ -->
+<div id="bookModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="bookModalTitle">Add Book</h2>
+      <button class="btn btn-ghost btn-icon" onclick="closeBookModal()">✕</button>
+    </div>
+    <div class="two-col">
+      <div class="form-group"><label>ISBN</label><input id="bIsbn" placeholder="978-..."/></div>
+      <div class="form-group"><label>Genre</label>
+        <select id="bGenre">
+          <option>Fiction</option><option>Dystopian</option><option>Classic</option>
+          <option>Sci-Fi</option><option>Mystery</option><option>Young Adult</option><option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Title</label><input id="bTitle" placeholder="Book title"/></div>
+    <div class="form-group"><label>Author</label><input id="bAuthor" placeholder="Author name"/></div>
+    <div class="two-col">
+      <div class="form-group"><label>Publisher</label><input id="bPublisher" placeholder="Publisher"/></div>
+      <div class="form-group"><label>Publish Year</label><input id="bYear" type="number" placeholder="2024"/></div>
+    </div>
+    <div class="form-group"><label>Total Copies</label><input id="bCopies" type="number" value="1" min="1"/></div>
+    <div class="form-group"><label>Description</label><textarea id="bDesc" placeholder="Brief description..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeBookModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitBook()">Save Book</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = "http://localhost:9000";
+let currentUser = null;
+let editingBookId = null;
+let searchTimer = null;
+let adminSearchTimer = null;
+let borrowedBookIds = new Set();
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+async function api(method, path, body=null) {
+  try {
+    const opts = { method, headers: {"Content-Type":"application/json"} };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + path, opts);
+    return await res.json();
+  } catch(e) {
+    return { status:"error", message:"Cannot reach server. Is the gateway running?" };
+  }
+}
+
+function toast(msg, type="info") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = type + " show";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = "", 3500);
+}
+
+function show(pageId) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById("page-" + pageId)?.classList.add("active");
+  document.querySelectorAll(".nav-links button[data-page]").forEach(b =>
+    b.classList.toggle("active", b.dataset.page === pageId));
+}
+
+function escHtml(s) {
+  return String(s??'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/'/g,"&#39;").replace(/"/g,"&quot;");
+}
+
+function fmtDate(s) { return s ? String(s).slice(0,10) : "—"; }
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+function switchLoginTab(tab) {
+  document.getElementById("loginForm").style.display    = tab==="login"    ? "block":"none";
+  document.getElementById("registerForm").style.display = tab==="register" ? "block":"none";
+  document.querySelectorAll(".login-tabs button").forEach((b,i) =>
+    b.classList.toggle("active", (i===0&&tab==="login")||(i===1&&tab==="register")));
+}
+
+async function doLogin() {
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  if (!username||!password) return toast("Please fill in all fields","error");
+  const res = await api("POST","/api/login",{username,password});
+  if (res.status==="ok") { currentUser=res.user; initApp(); }
+  else toast(res.message||"Login failed","error");
+}
+
+async function doRegister() {
+  const body = {
+    username:  document.getElementById("regUsername").value.trim(),
+    full_name: document.getElementById("regFullName").value.trim(),
+    email:     document.getElementById("regEmail").value.trim(),
+    password:  document.getElementById("regPassword").value,
+  };
+  if (!body.username||!body.full_name||!body.email||!body.password)
+    return toast("Please fill in all fields","error");
+  const res = await api("POST","/api/register",body);
+  if (res.status==="ok") { toast("Account created! Please sign in.","success"); switchLoginTab("login"); }
+  else toast(res.message||"Registration failed","error");
+}
+
+function initApp() {
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  buildNav();
+  if (currentUser.role==="admin") { show("dashboard"); loadDashboard(); }
+  else { show("browse"); loadBooks(); }
+}
+
+function buildNav() {
+  const isAdmin = currentUser.role==="admin";
+  const pages = isAdmin
+    ? [["dashboard","🏠 Dashboard"],["managebooks","📚 Books"],
+   ["manageusers","👥 Users"],["allborrows","📊 Borrows"],
+   ["allreservations","🔖 Reservations"],["logs","📋 Logs"]]
+    : [["browse","🔍 Browse"],["myborrows","📖 My Borrows"],["reservations","🔖 Reservations"]];
+  document.getElementById("navLinks").innerHTML =
+    pages.map(([id,label]) =>
+      `<button data-page="${id}" onclick="navigateTo('${id}')">${label}</button>`
+    ).join("") +
+    `<button class="nav-user" onclick="logout()">👤 ${escHtml(currentUser.username)} · Logout</button>`;
+}
+
+function navigateTo(pageId) {
+  show(pageId);
+  ({browse:loadBooks,myborrows:loadMyBorrows,reservations:loadReservations,
+    dashboard:loadDashboard,managebooks:loadAdminBooks,manageusers:loadUsers,
+    logs:loadLogs,allborrows:loadAllBorrows,
+    allreservations:loadAllReservations})[pageId]?.();
+}
+
+function logout() {
+  currentUser=null; borrowedBookIds.clear();
+  document.getElementById("app").style.display="none";
+  document.getElementById("loginPage").style.display="flex";
+  document.getElementById("loginUsername").value="";
+  document.getElementById("loginPassword").value="";
+}
+
+// ── Browse ────────────────────────────────────────────────────────────────────
+async function loadBooks() {
+  document.getElementById("searchInput").value="";
+  document.getElementById("genreFilter").value="";
+  document.getElementById("searchMeta").innerHTML="";
+  document.getElementById("bookGrid").innerHTML='<div class="loading">⏳ Loading books...</div>';
+  const [booksRes, borrowsRes] = await Promise.all([
+    api("GET","/api/books?page=1&page_size=50"),
+    api("GET",`/api/borrows/active/${currentUser.id}`)
+  ]);
+  borrowedBookIds = new Set((borrowsRes.data||[]).map(b=>b.book_id));
+  renderBooks(booksRes.data||[], booksRes.source);
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(searchBooks, 400);
+}
+
+async function searchBooks() {
+  const q     = document.getElementById("searchInput").value.trim();
+  const genre = document.getElementById("genreFilter").value;
+  if (!q&&!genre) { loadBooks(); return; }
+  document.getElementById("bookGrid").innerHTML='<div class="loading">⏳ Searching...</div>';
+  const [searchRes, borrowsRes] = await Promise.all([
+    api("GET",`/api/books/search?q=${encodeURIComponent(q)}&genre=${encodeURIComponent(genre)}`),
+    api("GET",`/api/borrows/active/${currentUser.id}`)
+  ]);
+  borrowedBookIds = new Set((borrowsRes.data||[]).map(b=>b.book_id));
+  const meta = document.getElementById("searchMeta");
+  if (searchRes.source) {
+    meta.innerHTML = searchRes.source==="cache"
+      ? `⚡ <span class="src-cache">CACHE HIT</span> &nbsp;Served from cache — faster response`
+      : `🗄️ <span class="src-db">DB QUERY</span> &nbsp;Fetched from slave database`;
+  }
+  renderBooks(searchRes.data||[], searchRes.source);
+}
+
+function renderBooks(books, source) {
+  const grid = document.getElementById("bookGrid");
+  if (!books.length) { grid.innerHTML='<div class="empty">📭 No books found matching your search.</div>'; return; }
+  grid.innerHTML = books.map(b => {
+    const available  = b.available_copies > 0;
+    const alreadyHas = borrowedBookIds.has(b.id);
+    let btn = "";
+    if (alreadyHas)
+      btn = `<button class="btn btn-outline btn-sm" disabled>✓ Already Borrowed</button>`;
+    else if (available)
+      btn = `<button class="btn btn-primary btn-sm" onclick="borrowBook(${b.id},'${escHtml(b.title)}')">Borrow</button>`;
+    else
+      btn = `<button class="btn btn-warning btn-sm" onclick="reserveBook(${b.id},'${escHtml(b.title)}')">Reserve</button>`;
+
+    return `
+    <div class="book-card">
+      <div class="book-card-header">
+        <div>
+          <div class="book-title">${escHtml(b.title)}</div>
+          <div class="book-author">by ${escHtml(b.author)}</div>
+        </div>
+      </div>
+      <div class="book-badges">
+        <span class="badge badge-genre">${escHtml(b.genre||"General")}</span>
+        <span class="badge ${available?"badge-available":"badge-unavailable"}">
+          ${available?"✅ Available":"❌ Unavailable"}
+        </span>
+      </div>
+      <div class="book-desc">${escHtml(b.description||"No description available.")}</div>
+      <div class="book-footer">
+        <span style="font-size:.78rem;color:var(--muted)">${b.publish_year||""} · ${escHtml(b.publisher||"")}</span>
+        ${btn}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function borrowBook(bookId, title) {
+  const res = await api("POST","/api/borrow",{user_id:currentUser.id,book_id:bookId});
+  if (res.status==="ok") { toast(res.message||"Book borrowed!","success"); loadBooks(); }
+  else toast(res.message||"Borrow failed","error");
+}
+
+async function reserveBook(bookId, title) {
+  const res = await api("POST","/api/reserve",{user_id:currentUser.id,book_id:bookId});
+  if (res.status==="ok") toast(res.message||"Reserved!","success");
+  else toast(res.message||"Reserve failed","error");
+}
+
+// ── My Borrows ────────────────────────────────────────────────────────────────
+async function loadMyBorrows() {
+  document.getElementById("activeBorrowsTable").innerHTML='<tr><td colspan="5" class="loading">⏳ Loading...</td></tr>';
+  document.getElementById("borrowHistoryTable").innerHTML='<tr><td colspan="4" class="loading">⏳ Loading...</td></tr>';
+  const [active, history] = await Promise.all([
+    api("GET",`/api/borrows/active/${currentUser.id}`),
+    api("GET",`/api/borrows/history/${currentUser.id}`)
+  ]);
+  const r1 = active.data||[];
+  document.getElementById("activeBorrowsTable").innerHTML = r1.length
+    ? r1.map(r=>`<tr>
+        <td><strong>${escHtml(r.title)}</strong></td>
+        <td>${escHtml(r.author)}</td>
+        <td>${fmtDate(r.borrowed_at)}</td>
+        <td>${fmtDate(r.due_date)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="returnBook(${r.book_id},'${escHtml(r.title)}')">Return</button></td>
+      </tr>`).join("")
+    : '<tr><td colspan="5" class="empty">No active borrows.</td></tr>';
+
+  const r2 = history.data||[];
+  document.getElementById("borrowHistoryTable").innerHTML = r2.length
+    ? r2.map(r=>`<tr>
+        <td><strong>${escHtml(r.title)}</strong></td>
+        <td>${fmtDate(r.borrowed_at)}</td>
+        <td>${fmtDate(r.returned_at)}</td>
+        <td><span class="badge ${r.status==="returned"?"badge-available":"badge-warning"}">${r.status}</span></td>
+      </tr>`).join("")
+    : '<tr><td colspan="4" class="empty">No borrow history.</td></tr>';
+}
+
+async function returnBook(bookId, title) {
+  const res = await api("POST","/api/return",{user_id:currentUser.id,book_id:bookId});
+  if (res.status==="ok") { toast(res.message||"Book returned!","success"); loadMyBorrows(); loadBooks(); }
+  else toast(res.message||"Return failed","error");
+}
+
+// ── Reservations ──────────────────────────────────────────────────────────────
+async function loadReservations() {
+  document.getElementById("reservationsTable").innerHTML='<tr><td colspan="5" class="loading">⏳ Loading...</td></tr>';
+  const res = await api("GET",`/api/reservations/${currentUser.id}`);
+  const rows = res.data||[];
+  document.getElementById("reservationsTable").innerHTML = rows.length
+    ? rows.map(r=>`<tr>
+        <td><strong>${escHtml(r.title)}</strong></td>
+        <td>${escHtml(r.author)}</td>
+        <td>${fmtDate(r.reserved_at)}</td>
+        <td><span class="badge ${r.status==="waiting"?"badge-unavailable":"badge-available"}">${r.status}</span></td>
+        <td>${r.status==="waiting"
+          ? `<button class="btn btn-outline btn-sm" onclick="cancelReservation(${r.book_id})">Cancel</button>`
+          : "—"}</td>
+      </tr>`).join("")
+    : '<tr><td colspan="5" class="empty">No reservations.</td></tr>';
+}
+
+async function cancelReservation(bookId) {
+  const res = await api("POST","/api/reserve/cancel",{user_id:currentUser.id,book_id:bookId});
+  if (res.status==="ok") { toast("Reservation cancelled","info"); loadReservations(); }
+  else toast(res.message,"error");
+}
+
+// ── Admin Dashboard ───────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const [hb,cb,books,users] = await Promise.all([
+    api("GET","/api/heartbeat"),
+    api("GET","/api/circuit-breakers"),
+    api("GET","/api/books?page_size=100"),
+    api("GET","/api/users")
+  ]);
+  const totalBooks = (books.data||[]).length;
+  const availBooks = (books.data||[]).filter(b=>b.available_copies>0).length;
+  const totalUsers = (users.data||[]).length;
+  const upSvcs     = (hb.data||[]).filter(s=>s.status==="UP").length;
+  const totalSvcs  = (hb.data||[]).length;
+
+  document.getElementById("statsGrid").innerHTML = [
+    ["📚", totalBooks,  "Total Books"],
+    ["✅", availBooks,  "Available"],
+    ["👥", totalUsers,  "Users"],
+    ["🟢", `${upSvcs}/${totalSvcs}`, "Services Up"]
+  ].map(([icon,val,lbl])=>`
+    <div class="stat">
+      <div class="stat-icon">${icon}</div>
+      <div class="stat-val">${val}</div>
+      <div class="stat-lbl">${lbl}</div>
+    </div>`).join("");
+
+  document.getElementById("heartbeatTable").innerHTML = (hb.data||[]).map(s=>`
+    <tr>
+      <td><strong>${s.service}</strong></td>
+      <td><span class="dot dot-${s.status==="UP"?"up":"down"}"></span>
+          <span style="color:${s.status==="UP"?"var(--success)":"var(--danger)"};font-weight:600">${s.status}</span></td>
+      <td style="font-size:.8rem;color:var(--muted)">${s.last_seen?.slice(0,19)||"Never"}</td>
+    </tr>`).join("") || '<tr><td colspan="3" class="empty">No data</td></tr>';
+
+  document.getElementById("cbStatus").innerHTML = (cb.data||[]).map(c=>`
+    <div class="cb-row">
+      <div class="cb-url">${c.service}</div>
+      <span class="cb-${c.state.replace("-","")}">${c.state}</span>
+      <span class="cb-failures">⚠ ${c.failures}</span>
+    </div>`).join("") || '<div class="empty">No data</div>';
+}
+
+// ── Admin Books ───────────────────────────────────────────────────────────────
+async function loadAdminBooks(q="") {
+  document.getElementById("adminBooksTable").innerHTML='<tr><td colspan="7" class="loading">⏳ Loading...</td></tr>';
+  const url = q ? `/api/books/search?q=${encodeURIComponent(q)}` : "/api/books?page_size=100";
+  const res = await api("GET",url);
+  const books = res.data||[];
+  document.getElementById("adminBooksTable").innerHTML = books.length
+    ? books.map(b=>`<tr>
+        <td><strong>${escHtml(b.title)}</strong></td>
+        <td>${escHtml(b.author)}</td>
+        <td><span class="badge badge-genre">${escHtml(b.genre||"—")}</span></td>
+        <td><code>${escHtml(b.isbn)}</code></td>
+        <td style="text-align:center">${b.total_copies}</td>
+        <td style="text-align:center">
+          <span class="badge ${b.available_copies>0?"badge-available":"badge-unavailable"}">${b.available_copies}</span>
+        </td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="openEditBookModal(${b.id})">✏ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBook(${b.id},'${escHtml(b.title)}')">🗑 Delete</button>
+        </td>
+      </tr>`).join("")
+    : '<tr><td colspan="7" class="empty">No books found.</td></tr>';
+}
+
+function adminDebounceSearch() {
+  clearTimeout(adminSearchTimer);
+  adminSearchTimer = setTimeout(()=>loadAdminBooks(document.getElementById("adminSearchInput").value),400);
+}
+
+function openAddBookModal() {
+  editingBookId=null;
+  document.getElementById("bookModalTitle").textContent="Add New Book";
+  ["bIsbn","bTitle","bAuthor","bPublisher","bDesc"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("bYear").value=new Date().getFullYear();
+  document.getElementById("bCopies").value=1;
+  document.getElementById("bookModal").classList.add("open");
+}
+
+async function openEditBookModal(bookId) {
+  const res = await api("GET",`/api/books/${bookId}`);
+  if (res.status!=="ok") return toast("Failed to load book","error");
+  const b=res.data;
+  editingBookId=bookId;
+  document.getElementById("bookModalTitle").textContent="Edit Book";
+  document.getElementById("bIsbn").value      = b.isbn||"";
+  document.getElementById("bTitle").value     = b.title||"";
+  document.getElementById("bAuthor").value    = b.author||"";
+  document.getElementById("bGenre").value     = b.genre||"Fiction";
+  document.getElementById("bPublisher").value = b.publisher||"";
+  document.getElementById("bYear").value      = b.publish_year||"";
+  document.getElementById("bCopies").value    = b.total_copies||1;
+  document.getElementById("bDesc").value      = b.description||"";
+  document.getElementById("bookModal").classList.add("open");
+}
+
+function closeBookModal() { document.getElementById("bookModal").classList.remove("open"); }
+
+async function submitBook() {
+  const body = {
+    isbn:         document.getElementById("bIsbn").value.trim(),
+    title:        document.getElementById("bTitle").value.trim(),
+    author:       document.getElementById("bAuthor").value.trim(),
+    genre:        document.getElementById("bGenre").value,
+    publisher:    document.getElementById("bPublisher").value.trim(),
+    publish_year: parseInt(document.getElementById("bYear").value)||0,
+    total_copies: parseInt(document.getElementById("bCopies").value)||1,
+    description:  document.getElementById("bDesc").value.trim(),
+  };
+  if (!body.title||!body.author) return toast("Title and author are required","error");
+  if (!editingBookId&&!body.isbn) return toast("ISBN is required","error");
+  const res = editingBookId
+    ? await api("POST",`/api/books/${editingBookId}/update`,body)
+    : await api("POST","/api/books",body);
+  if (res.status==="ok") {
+    toast(editingBookId?"Book updated!":"Book added!","success");
+    closeBookModal(); loadAdminBooks();
+  } else toast(res.message||"Failed","error");
+}
+
+async function deleteBook(bookId, title) {
+  if (!confirm(`Delete "${title}"?`)) return;
+  const res = await api("POST",`/api/books/${bookId}/delete`,{});
+  if (res.status==="ok") { toast("Book deleted","info"); loadAdminBooks(); }
+  else toast(res.message,"error");
+}
+
+// ── Admin Users ───────────────────────────────────────────────────────────────
+async function loadUsers() {
+  document.getElementById("usersTable").innerHTML='<tr><td colspan="7" class="loading">⏳ Loading...</td></tr>';
+  const res = await api("GET","/api/users");
+  const users = res.data||[];
+  document.getElementById("usersTable").innerHTML = users.length
+    ? users.map(u=>`<tr>
+        <td style="color:var(--muted);font-size:.8rem">#${u.id}</td>
+        <td><strong>${escHtml(u.username)}</strong></td>
+        <td>${escHtml(u.full_name)}</td>
+        <td style="font-size:.85rem">${escHtml(u.email)}</td>
+        <td><span class="badge ${u.role==="admin"?"badge-genre":"badge-neutral"}">${u.role}</span></td>
+        <td><span class="badge ${u.is_active?"badge-available":"badge-unavailable"}">${u.is_active?"Active":"Inactive"}</span></td>
+        <td>${u.role!=="admin"?`
+          <button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id},${u.is_active})">
+            ${u.is_active?"Deactivate":"Activate"}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id},'${escHtml(u.username)}')">Delete</button>`
+          :'<span style="color:var(--muted);font-size:.8rem">Protected</span>'}</td>
+      </tr>`).join("")
+    : '<tr><td colspan="7" class="empty">No users found.</td></tr>';
+}
+
+async function toggleUser(userId, isActive) {
+  const res = await api("POST",`/api/users/${userId}/toggle`,{is_active:!isActive});
+  if (res.status==="ok") { toast("User updated","info"); loadUsers(); }
+  else toast(res.message,"error");
+}
+
+async function deleteUser(userId, username) {
+  if (!confirm(`Delete user "${username}"?`)) return;
+  const res = await api("POST",`/api/users/${userId}/delete`,{});
+  if (res.status==="ok") { toast("User deleted","info"); loadUsers(); }
+  else toast(res.message,"error");
+}
+
+// ── Logs ──────────────────────────────────────────────────────────────────────
+async function loadLogs() {
+  document.getElementById("logsTable").innerHTML='<tr><td colspan="4" class="loading">⏳ Loading...</td></tr>';
+  const service = document.getElementById("logService").value;
+  const level   = document.getElementById("logLevel").value;
+  const limit   = document.getElementById("logLimit").value;
+  const res     = await api("GET",`/api/logs?limit=${limit}&service=${service}&level=${level}`);
+  const logs    = res.data||[];
+  document.getElementById("logsTable").innerHTML = logs.length
+    ? logs.map(l=>`<tr>
+        <td style="font-size:.78rem;white-space:nowrap;color:var(--muted)">${l.created_at?.slice(0,19)||""}</td>
+        <td><span class="tag">${l.service}</span></td>
+        <td><span class="badge log-${l.level.toLowerCase()}">${l.level}</span></td>
+        <td style="font-size:.875rem">${escHtml(l.message)}</td>
+      </tr>`).join("")
+    : '<tr><td colspan="4" class="empty">No logs found.</td></tr>';
+}
+
+async function loadAllReservations() {
+  document.getElementById("allReservationsTable").innerHTML='<tr><td colspan="5" class="loading">⏳ Loading...</td></tr>';
+  const res  = await api("GET","/api/reservations/all");
+  const rows = res.data||[];
+  document.getElementById("allReservationsTable").innerHTML = rows.length
+    ? rows.map(r=>`<tr>
+        <td><strong>${escHtml(r.username)}</strong></td>
+        <td>${escHtml(r.title)}</td>
+        <td><span class="badge badge-genre">${escHtml(r.genre||"—")}</span></td>
+        <td>${fmtDate(r.reserved_at)}</td>
+        <td><span class="badge ${
+          r.status==="waiting"   ? "badge-unavailable" :
+          r.status==="notified"  ? "badge-warning"     :
+          r.status==="fulfilled" ? "badge-available"   : "badge-neutral"
+        }">${r.status}</span></td>
+      </tr>`).join("")
+    : '<tr><td colspan="5" class="empty">No reservations found.</td></tr>';
+}
+
+// ── All Borrows ───────────────────────────────────────────────────────────────
+async function loadAllBorrows() {
+  document.getElementById("allBorrowsTable").innerHTML='<tr><td colspan="6" class="loading">⏳ Loading...</td></tr>';
+  const res  = await api("GET","/api/borrows");
+  const rows = res.data||[];
+  document.getElementById("allBorrowsTable").innerHTML = rows.length
+    ? rows.map(r=>`<tr>
+        <td><strong>${escHtml(r.username)}</strong></td>
+        <td>${escHtml(r.title)}</td>
+        <td>${fmtDate(r.borrowed_at)}</td>
+        <td>${fmtDate(r.due_date)}</td>
+        <td>${fmtDate(r.returned_at)}</td>
+        <td><span class="badge ${r.status==="returned"?"badge-available":"badge-warning"}">${r.status}</span></td>
+      </tr>`).join("")
+    : '<tr><td colspan="6" class="empty">No borrow records.</td></tr>';
+}
+
+// ── Enter key ─────────────────────────────────────────────────────────────────
+document.addEventListener("keydown", e => {
+  if (e.key==="Enter" && document.getElementById("loginPage").style.display!=="none") doLogin();
+});
+</script>
+</body>
+</html>
